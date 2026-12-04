@@ -1,0 +1,6 @@
+[4/12/2026, 7:14:50 p. m.] SIMULACIÓN: Pozo ID 2, Bomba ID 1, Consumo 51.47 kWh, Costo Bs. 1544.22, Alerta: Alerta crítica
+[4/12/2026, 7:16:45 p. m.] SIMULACIÓN: Pozo ID 2, Bomba ID 1, Consumo 51.47 kWh, Costo Bs. 1544.22, Alerta: Alerta crítica
+[4/12/2026, 7:17:02 p. m.] SIMULACIÓN ELIMINADA: ID 21
+[4/12/2026, 7:17:05 p. m.] SIMULACIÓN ELIMINADA: ID 20
+[4/12/2026, 7:17:07 p. m.] SIMULACIÓN ELIMINADA: ID 18
+[4/12/2026, 7:17:11 p. m.] SIMULACIÓN ELIMINADA: ID 23

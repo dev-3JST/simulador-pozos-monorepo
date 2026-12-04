@@ -1,3 +1,5 @@
+import fs from 'fs';
+import path from 'path';
 import express from 'express';
 import cors from 'cors';
 import 'dotenv/config';
@@ -6,14 +8,17 @@ import { testConnection, pool } from './db.js';
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Middlewares
 app.use(cors());
 app.use(express.json());
 
-// Probar conexión al iniciar
 testConnection();
 
-// RUTA: Obtener todos los pozos
+const guardarEnTxt = (mensaje: string) => {
+  const rutaTxt = path.join(process.cwd(), 'registro_auditoria.txt');
+  const fecha = new Date().toLocaleString('es-BO');
+  fs.appendFileSync(rutaTxt, `[${fecha}] ${mensaje}\n`);
+};
+
 app.get('/api/wells', async (_req, res) => {
   try {
     const [rows] = await pool.query('SELECT * FROM pozos');
@@ -23,8 +28,6 @@ app.get('/api/wells', async (_req, res) => {
     res.status(500).json({ error: 'Error al obtener los pozos' });
   }
 });
-
-// RUTA: Obtener equipos
 app.get('/api/equipment', async (_req, res) => {
   try {
     const [rows] = await pool.query('SELECT * FROM bombas');
@@ -35,7 +38,67 @@ app.get('/api/equipment', async (_req, res) => {
   }
 });
 
-// RUTA: Simular y guardar
+app.post('/api/wells', async (req, res) => {
+  try {
+    const { nombre, ubicacion, nivel_estatico_m, nivel_dinamico_m, diametro_pulgadas } = req.body;
+    if (!nombre || !ubicacion) {
+      return res.status(400).json({ error: 'Nombre y ubicación son obligatorios' });
+    }
+    const [result]: any = await pool.query(
+      `INSERT INTO pozos (nombre, ubicacion, nivel_estatico_m, nivel_dinamico_m, diametro_pulgadas)
+       VALUES (?, ?, ?, ?, ?)`,
+      [nombre, ubicacion, nivel_estatico_m, nivel_dinamico_m, diametro_pulgadas]
+    );
+    guardarEnTxt(`NUEVO POZO: ${nombre} en ${ubicacion}`);
+    res.status(201).json({ id: result.insertId, nombre, ubicacion });
+  } catch (error) {
+    console.error('Error al crear pozo:', error);
+    res.status(500).json({ error: 'Error al crear el pozo' });
+  }
+});
+
+app.delete('/api/wells/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    await pool.query('DELETE FROM pozos WHERE id = ?', [id]);
+    guardarEnTxt(`POZO ELIMINADO: ID ${id}`);
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error al eliminar pozo:', error);
+    res.status(500).json({ error: 'Error al eliminar el pozo' });
+  }
+});
+
+app.post('/api/equipment', async (req, res) => {
+  try {
+    const { marca, modelo, potencia_hp, caudal_max_lpm, altura_max_m, eficiencia_nominal } = req.body;
+    if (!marca || !modelo) {
+      return res.status(400).json({ error: 'Marca y modelo son obligatorios' });
+    }
+    const [result]: any = await pool.query(
+      `INSERT INTO bombas (marca, modelo, potencia_hp, caudal_max_lpm, altura_max_m, eficiencia_nominal)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [marca, modelo, potencia_hp, caudal_max_lpm, altura_max_m, eficiencia_nominal]
+    );
+    guardarEnTxt(`NUEVA BOMBA: ${marca} ${modelo} (${potencia_hp} HP)`);
+    res.status(201).json({ id: result.insertId, marca, modelo });
+  } catch (error) {
+    console.error('Error al crear bomba:', error);
+    res.status(500).json({ error: 'Error al crear la bomba' });
+  }
+});
+
+app.delete('/api/equipment/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    await pool.query('DELETE FROM bombas WHERE id = ?', [id]);
+    guardarEnTxt(`BOMBA ELIMINADA: ID ${id}`);
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error al eliminar bomba:', error);
+    res.status(500).json({ error: 'Error al eliminar la bomba' });
+  }
+});
 app.post('/api/simulate', async (req, res) => {
   try {
     const { pozo_id, bomba_id, horas_diarias, caudal_extraccion_lpm } = req.body;
@@ -56,20 +119,13 @@ app.post('/api/simulate', async (req, res) => {
     if (consumo_kwh_dia > 40) estado_alerta = 'Alerta crítica';
 
     const [result]: any = await pool.query(
-      `INSERT INTO simulaciones 
-       (pozo_id, bomba_id, horas_diarias, caudal_extraccion_lpm, consumo_kwh_dia, costo_mensual_usd, eficiencia_hidraulica, estado_alerta) 
+      `INSERT INTO simulaciones
+       (pozo_id, bomba_id, horas_diarias, caudal_extraccion_lpm, consumo_kwh_dia, costo_mensual_usd, eficiencia_hidraulica, estado_alerta)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        pozo_id,
-        bomba_id,
-        horas_diarias,
-        caudal_extraccion_lpm,
-        consumo_kwh_dia,
-        costo_mensual_usd,
-        bomba.eficiencia_nominal,
-        estado_alerta,
-      ]
+      [pozo_id, bomba_id, horas_diarias, caudal_extraccion_lpm, consumo_kwh_dia, costo_mensual_usd, bomba.eficiencia_nominal, estado_alerta]
     );
+
+    guardarEnTxt(`SIMULACIÓN: Pozo ID ${pozo_id}, Bomba ID ${bomba_id}, Consumo ${consumo_kwh_dia.toFixed(2)} kWh, Costo Bs. ${costo_mensual_usd.toFixed(2)}, Alerta: ${estado_alerta}`);
 
     res.json({
       id: result.insertId,
@@ -84,22 +140,12 @@ app.post('/api/simulate', async (req, res) => {
   }
 });
 
-// RUTA: Historial de simulaciones
 app.get('/api/simulations', async (_req, res) => {
   try {
     const [rows] = await pool.query(`
-      SELECT 
-        s.id,
-        s.horas_diarias,
-        s.caudal_extraccion_lpm,
-        s.consumo_kwh_dia,
-        s.costo_mensual_usd,
-        s.eficiencia_hidraulica,
-        s.estado_alerta,
-        s.fecha_simulacion,
-        p.nombre AS pozo_nombre,
-        b.marca AS bomba_marca,
-        b.modelo AS bomba_modelo
+      SELECT s.id, s.horas_diarias, s.caudal_extraccion_lpm, s.consumo_kwh_dia,
+        s.costo_mensual_usd, s.eficiencia_hidraulica, s.estado_alerta, s.fecha_simulacion,
+        p.nombre AS pozo_nombre, b.marca AS bomba_marca, b.modelo AS bomba_modelo
       FROM simulaciones s
       JOIN pozos p ON s.pozo_id = p.id
       JOIN bombas b ON s.bomba_id = b.id
@@ -112,11 +158,11 @@ app.get('/api/simulations', async (_req, res) => {
   }
 });
 
-// RUTA: Eliminar una simulación
 app.delete('/api/simulations/:id', async (req, res) => {
   try {
     const { id } = req.params;
     await pool.query('DELETE FROM simulaciones WHERE id = ?', [id]);
+    guardarEnTxt(`SIMULACIÓN ELIMINADA: ID ${id}`);
     res.json({ success: true, message: 'Simulación eliminada' });
   } catch (error) {
     console.error('Error al eliminar simulación:', error);
@@ -124,74 +170,10 @@ app.delete('/api/simulations/:id', async (req, res) => {
   }
 });
 
-// RUTA raíz
 app.get('/', (_req, res) => {
   res.send('Backend de Pozos funcionando. Prueba /api/wells');
 });
 
-// RUTA: Crear un nuevo pozo
-app.post('/api/wells', async (req, res) => {
-  try {
-    const { nombre, ubicacion, nivel_estatico_m, nivel_dinamico_m, diametro_pulgadas } = req.body;
-    if (!nombre || !ubicacion) {
-      return res.status(400).json({ error: 'Nombre y ubicación son obligatorios' });
-    }
-    const [result]: any = await pool.query(
-      `INSERT INTO pozos (nombre, ubicacion, nivel_estatico_m, nivel_dinamico_m, diametro_pulgadas) 
-       VALUES (?, ?, ?, ?, ?)`,
-      [nombre, ubicacion, nivel_estatico_m, nivel_dinamico_m, diametro_pulgadas]
-    );
-    res.status(201).json({ id: result.insertId, nombre, ubicacion });
-  } catch (error) {
-    console.error('Error al crear pozo:', error);
-    res.status(500).json({ error: 'Error al crear el pozo' });
-  }
-});
-
-// RUTA: Eliminar un pozo
-app.delete('/api/wells/:id', async (req, res) => {
-  try {
-    const { id } = req.params;
-    await pool.query('DELETE FROM pozos WHERE id = ?', [id]);
-    res.json({ success: true });
-  } catch (error) {
-    console.error('Error al eliminar pozo:', error);
-    res.status(500).json({ error: 'Error al eliminar el pozo' });
-  }
-});
-
-// RUTA: Crear una nueva bomba
-app.post('/api/equipment', async (req, res) => {
-  try {
-    const { marca, modelo, potencia_hp, caudal_max_lpm, altura_max_m, eficiencia_nominal } = req.body;
-    if (!marca || !modelo) {
-      return res.status(400).json({ error: 'Marca y modelo son obligatorios' });
-    }
-    const [result]: any = await pool.query(
-      `INSERT INTO bombas (marca, modelo, potencia_hp, caudal_max_lpm, altura_max_m, eficiencia_nominal) 
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      [marca, modelo, potencia_hp, caudal_max_lpm, altura_max_m, eficiencia_nominal]
-    );
-    res.status(201).json({ id: result.insertId, marca, modelo });
-  } catch (error) {
-    console.error('Error al crear bomba:', error);
-    res.status(500).json({ error: 'Error al crear la bomba' });
-  }
-});
-
-// RUTA: Eliminar una bomba
-app.delete('/api/equipment/:id', async (req, res) => {
-  try {
-    const { id } = req.params;
-    await pool.query('DELETE FROM bombas WHERE id = ?', [id]);
-    res.json({ success: true });
-  } catch (error) {
-    console.error('Error al eliminar bomba:', error);
-    res.status(500).json({ error: 'Error al eliminar la bomba' });
-  }
-});
-
-// Iniciar el servidor
 app.listen(PORT, () => {
   console.log(`🚀 Backend corriendo en http://localhost:${PORT}`);
 });

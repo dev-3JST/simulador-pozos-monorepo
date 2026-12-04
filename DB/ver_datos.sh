@@ -1,0 +1,10 @@
+#!/bin/bash
+echo "========================================="
+echo "  MOSTRANDO DATOS DE LA BASE DE DATOS    "
+echo "========================================="
+mysql -u simulador_user -p'simulador123' simulador_db -e "SELECT * FROM pozos;"
+echo ""
+echo "========================================="
+echo "  MOSTRANDO HISTORIAL DE SIMULACIONES    "
+echo "========================================="
+mysql -u simulador_user -p'simulador123' simulador_db -e "SELECT * FROM simulaciones;"
