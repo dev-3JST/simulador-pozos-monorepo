@@ -145,10 +145,12 @@ app.get('/api/simulations', async (_req, res) => {
     const [rows] = await pool.query(`
       SELECT s.id, s.horas_diarias, s.caudal_extraccion_lpm, s.consumo_kwh_dia,
         s.costo_mensual_usd, s.eficiencia_hidraulica, s.estado_alerta, s.fecha_simulacion,
-        p.nombre AS pozo_nombre, b.marca AS bomba_marca, b.modelo AS bomba_modelo
+        COALESCE(p.nombre, 'Pozo Eliminado') AS pozo_nombre, 
+        COALESCE(b.marca, 'Equipo') AS bomba_marca, 
+        COALESCE(b.modelo, 'Eliminado') AS bomba_modelo
       FROM simulaciones s
-      JOIN pozos p ON s.pozo_id = p.id
-      JOIN bombas b ON s.bomba_id = b.id
+      LEFT JOIN pozos p ON s.pozo_id = p.id
+      LEFT JOIN bombas b ON s.bomba_id = b.id
       ORDER BY s.fecha_simulacion DESC
     `);
     res.json(rows);
