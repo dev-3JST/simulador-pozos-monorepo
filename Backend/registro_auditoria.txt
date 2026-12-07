@@ -3,3 +3,9 @@
 [6/12/2026, 1:29:24 p. m.] POZO ELIMINADO: ID 12
 [6/12/2026, 1:46:12 p. m.] SIMULACIÓN: Pozo ID 11, Bomba ID 15, Consumo 26.86 kWh, Costo Bs. 805.68, Alerta: Óptimo
 [6/12/2026, 1:46:30 p. m.] SIMULACIÓN ELIMINADA: ID 42
+[7/12/2026, 12:05:18 a. m.] SIMULACIÓN: Pozo ID 1, Bomba ID 1, Consumo 34.21 kWh, Costo Bs. 1254.25, Alerta: Alerta tarifaria
+[7/12/2026, 12:06:24 a. m.] SIMULACIÓN: Pozo ID 2, Bomba ID 1, Consumo 11.40 kWh, Costo Bs. 364.75, Alerta: Óptimo
+[7/12/2026, 12:24:49 a. m.] SIMULACIÓN: Pozo ID 1, Bomba ID 1, Consumo 34.21 kWh, Costo Bs. 1254.25, Alerta: Advertencia
+[7/12/2026, 12:25:11 a. m.] SIMULACIÓN: Pozo ID 1, Bomba ID 3, Consumo 47.74 kWh, Costo Bs. 1782.02, Alerta: Informativo
+[7/12/2026, 12:25:23 a. m.] SIMULACIÓN: Pozo ID 2, Bomba ID 2, Consumo 28.77 kWh, Costo Bs. 1042.20, Alerta: Óptimo
+[7/12/2026, 12:25:43 a. m.] SIMULACIÓN: Pozo ID 2, Bomba ID 2, Consumo 28.77 kWh, Costo Bs. 1042.20, Alerta: Óptimo

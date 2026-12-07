@@ -9,7 +9,6 @@ type Vista = 'simulador' | 'catalogo' | 'historial';
 
 export default function App() {
   const [vista, setVista] = useState<Vista>('simulador');
-  
   const [pozos, setPozos] = useState<Pozo[]>([]);
   const [bombas, setBombas] = useState<Bomba[]>([]);
   const [simulaciones, setSimulaciones] = useState<any[]>([]);
@@ -96,13 +95,16 @@ export default function App() {
 
   const formatFecha = (f: string) => new Date(f).toLocaleString('es-BO');
 
-  const ahorroTotal = simulaciones.reduce((acc, sim) => acc + (Number(sim.costo_mensual_usd) * 86), 0);
+  const ahorroTotal = simulaciones.reduce((acc, sim) => {
+    const costoBombeo = Number(sim.costo_mensual_usd);
+    const costoCisterna = (Number(sim.caudal_extraccion_lpm) * 60 * Number(sim.horas_diarias) * 30 / 1000) * 15; // Costo real m3
+    return acc + (costoCisterna - costoBombeo);
+  }, 0);
 
   if (cargando) return <div style={{ padding: 50, color: '#fff' }}>Cargando sistema...</div>;
 
   return (
     <div className="app-layout">
-      {/* BARRA LATERAL */}
       <div className="sidebar">
         <div className="logo"><Droplets color="#06b6d4" size={28} /> Simulador de Pozos</div>
         <div className={`nav-item ${vista === 'simulador' ? 'active' : ''}`} onClick={() => setVista('simulador')}>
@@ -116,77 +118,46 @@ export default function App() {
         </div>
       </div>
 
-      {/* CONTENIDO PRINCIPAL */}
       <div className="main-content">
-        
-        {/* BARRA SUPERIOR */}
         <div className="topbar">
           <div className="topbar-left">
             <h1>{vista === 'simulador' ? 'Análisis de Costos y Extracción' : vista === 'catalogo' ? 'Gestión y Activos' : 'Historial de Simulaciones'}</h1>
             <p>Comparativa de Bombeo y Energía • Grupo 4</p>
           </div>
           <div className="topbar-right">
-            <div className="date-badge">
-              <Calendar size={16} /> Diciembre 2026
-            </div>
-            <button className="icon-btn" onClick={cargarTodo} title="Refrescar datos">
-              <RefreshCw size={18} />
-            </button>
+            <div className="date-badge"><Calendar size={16} /> Diciembre 2026</div>
+            <button className="icon-btn" onClick={cargarTodo} title="Refrescar datos"><RefreshCw size={18} /></button>
           </div>
         </div>
 
-        {/* TARJETAS DE RESUMEN (KPI) */}
         {vista !== 'catalogo' && (
           <div className="kpi-grid">
             <div className="kpi-card">
               <div className="kpi-icon"><Waves size={24} /></div>
-              <div className="kpi-info">
-                <div className="kpi-label">Total Pozos</div>
-                <div className="kpi-value">{pozos.length}</div>
-              </div>
+              <div className="kpi-info"><div className="kpi-label">Total Pozos</div><div className="kpi-value">{pozos.length}</div></div>
             </div>
             <div className="kpi-card">
               <div className="kpi-icon green"><Zap size={24} /></div>
-              <div className="kpi-info">
-                <div className="kpi-label">Bombas Activas</div>
-                <div className="kpi-value">{bombas.length}</div>
-              </div>
+              <div className="kpi-info"><div className="kpi-label">Bombas Activas</div><div className="kpi-value">{bombas.length}</div></div>
             </div>
             <div className="kpi-card">
               <div className="kpi-icon yellow"><Activity size={24} /></div>
-              <div className="kpi-info">
-                <div className="kpi-label">Simulaciones</div>
-                <div className="kpi-value">{simulaciones.length}</div>
-              </div>
+              <div className="kpi-info"><div className="kpi-label">Simulaciones</div><div className="kpi-value">{simulaciones.length}</div></div>
             </div>
             <div className="kpi-card">
               <div className="kpi-icon green"><DollarSign size={24} /></div>
-              <div className="kpi-info">
-                <div className="kpi-label">Ahorro Proyectado</div>
-                <div className="kpi-value">Bs. {ahorroTotal.toFixed(0)}</div>
-              </div>
+              <div className="kpi-info"><div className="kpi-label">Ahorro Proyectado</div><div className="kpi-value">Bs. {ahorroTotal.toFixed(0)}</div></div>
             </div>
           </div>
         )}
 
-        {/* VISTA SIMULADOR */}
         {vista === 'simulador' && (
           <div className="dashboard-grid">
             <div className="card">
               <div className="panel-header"><h2 className="card-title">Configurar Escenario</h2></div>
               <form onSubmit={handleSimular}>
-                <div className="form-group">
-                  <label>Pozo</label>
-                  <select value={pozoSel} onChange={(e) => setPozoSel(e.target.value)}>
-                    {pozos.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}
-                  </select>
-                </div>
-                <div className="form-group">
-                  <label>Bomba</label>
-                  <select value={bombaSel} onChange={(e) => setBombaSel(e.target.value)}>
-                    {bombas.map((b) => <option key={b.id} value={b.id}>{b.marca} {b.modelo}</option>)}
-                  </select>
-                </div>
+                <div className="form-group"><label>Pozo</label><select value={pozoSel} onChange={(e) => setPozoSel(e.target.value)}>{pozos.map((p) => <option key={p.id} value={p.id}>{p.nombre}</option>)}</select></div>
+                <div className="form-group"><label>Bomba</label><select value={bombaSel} onChange={(e) => setBombaSel(e.target.value)}>{bombas.map((b) => <option key={b.id} value={b.id}>{b.marca} {b.modelo}</option>)}</select></div>
                 <div className="metrics-row">
                   <div className="form-group" style={{flex: 1}}><label>Horas / día</label><input type="number" value={horas} onChange={(e) => setHoras(e.target.value)} /></div>
                   <div className="form-group" style={{flex: 1}}><label>Caudal (LPM)</label><input type="number" value={caudal} onChange={(e) => setCaudal(e.target.value)} /></div>
@@ -200,29 +171,46 @@ export default function App() {
               {resultado ? (
                 <>
                   <div className="metrics-row">
-                    <div className="metric-box">
-                      <div className="metric-label">kWh / día</div>
-                      <div className="metric-value cyan">{resultado.consumo_kwh_dia}</div>
-                    </div>
-                    <div className="metric-box">
-                      <div className="metric-label">Costo Mensual</div>
-                      <div className="metric-value green">Bs. {resultado.costo_mensual_usd}</div>
-                    </div>
-                    <div className="metric-box">
-                      <div className="metric-label">Estado</div>
-                      <span className={`badge ${resultado.estado_alerta.toLowerCase().replace(/\s/g, '-')}`}>{resultado.estado_alerta}</span>
-                    </div>
+                    <div className="metric-box"><div className="metric-label">kWh / día</div><div className="metric-value cyan">{resultado.consumo_kwh_dia}</div></div>
+                    <div className="metric-box"><div className="metric-label">Costo Mensual</div><div className="metric-value green">Bs. {resultado.costo_mensual_usd}</div></div>
+                    <div className="metric-box"><div className="metric-label">Estado</div><span className={`badge ${resultado.estado_alerta.toLowerCase().replace(/\s/g, '-')}`}>{resultado.estado_alerta}</span></div>
                   </div>
-                  <div style={{ height: 180, marginTop: 20 }}>
+                  
+                  {/* Gráfico Comparativo por m³ */}
+                  <div style={{ height: 200, marginTop: 20 }}>
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={[{ name: 'Bombeo', costo: Number(resultado.costo_mensual_usd) }, { name: 'Cisterna (x86)', costo: Number(resultado.costo_mensual_usd) * 86 }]}>
+                      <BarChart data={[
+                        { name: 'Bombeo (x m³)', costo: (Number(resultado.costo_mensual_usd) / Number(resultado.volumen_mensual)) || 0 },
+                        { name: 'Cisterna (x m³)', costo: 15.00 }
+                      ]} margin={{ top: 10, right: 10, left: 10, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke="#374151" vertical={false} />
-                        <XAxis dataKey="name" stroke="#9ca3af" tick={{fontSize: 12}} />
-                        <YAxis stroke="#9ca3af" tick={{fontSize: 12}} />
-                        <Tooltip contentStyle={{ backgroundColor: '#111827', borderColor: '#374151' }} />
-                        <Bar dataKey="costo" fill="#06b6d4" radius={[4, 4, 0, 0]} />
+                        <XAxis dataKey="name" stroke="#9ca3af" tick={{fontSize: 11}} />
+                        <YAxis stroke="#9ca3af" tick={{fontSize: 11}} />
+                        <Tooltip 
+                          contentStyle={{ backgroundColor: '#111827', borderColor: '#374151', borderRadius: '8px' }}
+                          formatter={(value: any) => [`Bs. ${Number(value).toFixed(2)}`, 'Costo por m³']}
+                        />
+                        <Bar dataKey="costo" fill="#06b6d4" radius={[4, 4, 0, 0]} barSize={50} />
                       </BarChart>
                     </ResponsiveContainer>
+                  </div>
+
+                  <div style={{ marginTop: 15, borderTop: '1px solid #374151', paddingTop: 15 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, fontSize: '0.85rem' }}>
+                      <span style={{ color: '#9ca3af' }}>Volumen Mensual</span>
+                      <strong style={{ color: '#fff' }}>{resultado.volumen_mensual} m³</strong>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, fontSize: '0.85rem' }}>
+                      <span style={{ color: '#9ca3af' }}>Costo con Cisterna (Real)</span>
+                      <strong style={{ color: '#ef4444' }}>Bs. {resultado.costo_cisterna}</strong>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, fontSize: '0.85rem' }}>
+                      <span style={{ color: '#9ca3af' }}>Tarifa Promedio (Escalonada)</span>
+                      <strong style={{ color: '#06b6d4' }}>Bs. {resultado.tarifa_promedio} / kWh</strong>
+                    </div>
+                    <div style={{ marginTop: 10, padding: 10, background: 'rgba(255,255,255,0.05)', borderRadius: 6, fontSize: '0.75rem', color: '#9ca3af' }}>
+                      <strong>Desglose Tarifario:</strong><br/>{resultado.detalle_tramos}
+                    </div>
                   </div>
                 </>
               ) : <p style={{ color: '#9ca3af', marginTop: 40 }}>Ejecuta una simulación para ver los resultados.</p>}
@@ -230,7 +218,6 @@ export default function App() {
           </div>
         )}
 
-        {/* VISTA CATÁLOGO */}
         {vista === 'catalogo' && (
           <>
             <div className="dashboard-grid">
@@ -246,7 +233,6 @@ export default function App() {
                   <button type="submit" className="btn-primary">Guardar Pozo</button>
                 </form>
               </div>
-
               <div className="card">
                 <div className="panel-header"><h2 className="card-title">Registrar Nueva Bomba</h2></div>
                 <form onSubmit={handleCrearBomba}>
@@ -262,50 +248,34 @@ export default function App() {
                 </form>
               </div>
             </div>
-
             <div className="dashboard-grid">
               <div className="card" style={{ padding: 0 }}>
                 <div className="panel-header" style={{ padding: '20px 20px 0' }}><h2 className="card-title">Lista de Pozos</h2></div>
                 <table>
                   <thead><tr><th>ID</th><th>Nombre del Pozo</th><th>Estado</th><th>Acción</th></tr></thead>
-                  <tbody>
-                    {pozos.map(p => (
-                      <tr key={p.id}><td>{p.id}</td><td>{p.nombre}</td><td><span className="status-dot active"></span>Activo</td>
-                      <td><button className="btn-delete" onClick={() => setModalEliminar({tipo: 'pozo', id: p.id})}><Trash2 size={16}/></button></td></tr>
-                    ))}
-                  </tbody>
+                  <tbody>{pozos.map(p => (<tr key={p.id}><td>{p.id}</td><td>{p.nombre}</td><td><span className="status-dot active"></span>Activo</td><td><button className="btn-delete" onClick={() => setModalEliminar({tipo: 'pozo', id: p.id})}><Trash2 size={16}/></button></td></tr>))}</tbody>
                 </table>
               </div>
               <div className="card" style={{ padding: 0 }}>
                 <div className="panel-header" style={{ padding: '20px 20px 0' }}><h2 className="card-title">Lista de Bombas</h2></div>
                 <table>
                   <thead><tr><th>ID</th><th>Marca y Modelo</th><th>Estado</th><th>Acción</th></tr></thead>
-                  <tbody>
-                    {bombas.map(b => (
-                      <tr key={b.id}><td>{b.id}</td><td>{b.marca} {b.modelo}</td><td><span className="status-dot active"></span>Listo</td>
-                      <td><button className="btn-delete" onClick={() => setModalEliminar({tipo: 'bomba', id: b.id})}><Trash2 size={16}/></button></td></tr>
-                    ))}
-                  </tbody>
+                  <tbody>{bombas.map(b => (<tr key={b.id}><td>{b.id}</td><td>{b.marca} {b.modelo}</td><td><span className="status-dot active"></span>Listo</td><td><button className="btn-delete" onClick={() => setModalEliminar({tipo: 'bomba', id: b.id})}><Trash2 size={16}/></button></td></tr>))}</tbody>
                 </table>
               </div>
             </div>
           </>
         )}
 
-        {/* VISTA HISTORIAL */}
         {vista === 'historial' && (
           <div className="card" style={{ padding: 0 }}>
-             <div className="panel-header" style={{ padding: '20px 20px 0' }}><h2 className="card-title">Actividad Reciente</h2><span>Ver Todo</span></div>
+             <div className="panel-header" style={{ padding: '20px 20px 0' }}><h2 className="card-title">Actividad Reciente</h2></div>
             <table>
               <thead><tr><th>Fecha</th><th>Pozo</th><th>Bomba</th><th>kWh/día</th><th>Costo (Bs)</th><th>Estado</th><th>Acción</th></tr></thead>
               <tbody>
                 {simulaciones.map(s => (
                   <tr key={s.id}>
-                    <td>{formatFecha(s.fecha_simulacion)}</td>
-                    <td>{s.pozo_nombre}</td>
-                    <td>{s.bomba_marca} {s.bomba_modelo}</td>
-                    <td>{s.consumo_kwh_dia}</td>
-                    <td>Bs. {s.costo_mensual_usd}</td>
+                    <td>{formatFecha(s.fecha_simulacion)}</td><td>{s.pozo_nombre}</td><td>{s.bomba_marca} {s.bomba_modelo}</td><td>{s.consumo_kwh_dia}</td><td>Bs. {s.costo_mensual_usd}</td>
                     <td><span className={`badge ${s.estado_alerta.toLowerCase().replace(/\s/g, '-')}`}>{s.estado_alerta}</span></td>
                     <td><button className="btn-delete" onClick={() => setModalEliminar({tipo: 'sim', id: s.id})}><Trash2 size={16}/></button></td>
                   </tr>
@@ -314,10 +284,8 @@ export default function App() {
             </table>
           </div>
         )}
-
       </div>
 
-      {/* NOTIFICACIONES (TOASTS) */}
       {toast && (
         <div className="toast-container">
           <div className={`toast ${toast.type}`}>
@@ -327,7 +295,6 @@ export default function App() {
         </div>
       )}
 
-      {/* MODAL DE CONFIRMACIÓN */}
       {modalEliminar && (
         <div className="modal-overlay">
           <div className="modal-content">
@@ -340,7 +307,6 @@ export default function App() {
           </div>
         </div>
       )}
-
     </div>
   );
 }
