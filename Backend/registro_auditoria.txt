@@ -9,3 +9,12 @@
 [7/12/2026, 12:25:11 a. m.] SIMULACIÓN: Pozo ID 1, Bomba ID 3, Consumo 47.74 kWh, Costo Bs. 1782.02, Alerta: Informativo
 [7/12/2026, 12:25:23 a. m.] SIMULACIÓN: Pozo ID 2, Bomba ID 2, Consumo 28.77 kWh, Costo Bs. 1042.20, Alerta: Óptimo
 [7/12/2026, 12:25:43 a. m.] SIMULACIÓN: Pozo ID 2, Bomba ID 2, Consumo 28.77 kWh, Costo Bs. 1042.20, Alerta: Óptimo
+[7/12/2026, 7:00:00 p. m.] SIMULACIÓN: Pozo ID 2, Bomba ID 3, Consumo 23.87 kWh, Costo Bs. 851.01, Alerta: Óptimo
+[7/12/2026, 7:00:11 p. m.] SIMULACIÓN: Pozo ID 2, Bomba ID 3, Consumo 23.87 kWh, Costo Bs. 851.01, Alerta: Óptimo
+[7/12/2026, 7:00:19 p. m.] SIMULACIÓN ELIMINADA: ID 2
+[7/12/2026, 7:00:22 p. m.] SIMULACIÓN ELIMINADA: ID 1
+[7/12/2026, 7:04:43 p. m.] NUEVO POZO: test en cala cala
+[7/12/2026, 7:04:53 p. m.] POZO ELIMINADO: ID 2
+[7/12/2026, 7:05:09 p. m.] NUEVA BOMBA: bingo 122 (3 HP)
+[7/12/2026, 7:05:18 p. m.] SIMULACIÓN: Pozo ID 3, Bomba ID 4, Consumo 35.81 kWh, Costo Bs. 1316.51, Alerta: Advertencia
+[8/12/2026, 1:33:05 a. m.] SIMULACIÓN: Pozo Pozo Norte-01, Bomba Grundfos, ADT 25m, Consumo 34.21 kWh, Alerta: Advertencia

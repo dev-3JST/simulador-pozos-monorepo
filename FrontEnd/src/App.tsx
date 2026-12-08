@@ -97,7 +97,7 @@ export default function App() {
 
   const ahorroTotal = simulaciones.reduce((acc, sim) => {
     const costoBombeo = Number(sim.costo_mensual_usd);
-    const costoCisterna = (Number(sim.caudal_extraccion_lpm) * 60 * Number(sim.horas_diarias) * 30 / 1000) * 15; // Costo real m3
+    const costoCisterna = (Number(sim.caudal_extraccion_lpm) * 60 * Number(sim.horas_diarias) * 30 / 1000) * 15;
     return acc + (costoCisterna - costoBombeo);
   }, 0);
 
@@ -176,7 +176,6 @@ export default function App() {
                     <div className="metric-box"><div className="metric-label">Estado</div><span className={`badge ${resultado.estado_alerta.toLowerCase().replace(/\s/g, '-')}`}>{resultado.estado_alerta}</span></div>
                   </div>
                   
-                  {/* Gráfico Comparativo por m³ */}
                   <div style={{ height: 200, marginTop: 20 }}>
                     <ResponsiveContainer width="100%" height="100%">
                       <BarChart data={[
@@ -186,10 +185,7 @@ export default function App() {
                         <CartesianGrid strokeDasharray="3 3" stroke="#374151" vertical={false} />
                         <XAxis dataKey="name" stroke="#9ca3af" tick={{fontSize: 11}} />
                         <YAxis stroke="#9ca3af" tick={{fontSize: 11}} />
-                        <Tooltip 
-                          contentStyle={{ backgroundColor: '#111827', borderColor: '#374151', borderRadius: '8px' }}
-                          formatter={(value: any) => [`Bs. ${Number(value).toFixed(2)}`, 'Costo por m³']}
-                        />
+                        <Tooltip contentStyle={{ backgroundColor: '#111827', borderColor: '#374151', borderRadius: '8px' }} formatter={(value: any) => [`Bs. ${Number(value).toFixed(2)}`, 'Costo por m³']} />
                         <Bar dataKey="costo" fill="#06b6d4" radius={[4, 4, 0, 0]} barSize={50} />
                       </BarChart>
                     </ResponsiveContainer>
@@ -197,8 +193,16 @@ export default function App() {
 
                   <div style={{ marginTop: 15, borderTop: '1px solid #374151', paddingTop: 15 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, fontSize: '0.85rem' }}>
+                      <span style={{ color: '#9ca3af' }}>Altura Dinámica Total (ADT)</span>
+                      <strong style={{ color: '#fff' }}>{resultado.adt} m</strong>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, fontSize: '0.85rem' }}>
                       <span style={{ color: '#9ca3af' }}>Volumen Mensual</span>
                       <strong style={{ color: '#fff' }}>{resultado.volumen_mensual} m³</strong>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, fontSize: '0.85rem' }}>
+                      <span style={{ color: '#9ca3af' }}>Costo Red Cooperativa (Est.)</span>
+                      <strong style={{ color: '#f59e0b' }}>Bs. {(Number(resultado.volumen_mensual) * 4.50).toFixed(2)}</strong>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, fontSize: '0.85rem' }}>
                       <span style={{ color: '#9ca3af' }}>Costo con Cisterna (Real)</span>

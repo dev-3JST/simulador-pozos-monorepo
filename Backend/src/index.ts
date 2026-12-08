@@ -91,17 +91,29 @@ app.post('/api/simulate', async (req, res) => {
   try {
     const { pozo_id, bomba_id, horas_diarias, caudal_extraccion_lpm } = req.body;
 
+    // 1. Obtener Bomba
     const [bombas]: any = await pool.query('SELECT * FROM bombas WHERE id = ?', [bomba_id]);
     if (bombas.length === 0) return res.status(404).json({ error: 'Bomba no encontrada' });
     const bomba = bombas[0];
 
-    // 1. Cálculo Energético Real (con eficiencia)
+    // 2. Obtener Pozo (Para la ADT)
+    const [pozos]: any = await pool.query('SELECT * FROM pozos WHERE id = ?', [pozo_id]);
+    if (pozos.length === 0) return res.status(404).json({ error: 'Pozo no encontrado' });
+    const pozo = pozos[0];
+
+    // 3. Cálculo ADT Real (Abatimiento + 10m de pérdidas por fricción)
+    const nivel_estatico = Number(pozo.nivel_estatico_m);
+    const nivel_dinamico = Number(pozo.nivel_dinamico_m);
+    const abatimiento = nivel_dinamico - nivel_estatico;
+    const adt_calculada = abatimiento + 10;
+
+    // 4. Cálculo Energético Real (con eficiencia)
     const potencia_kw = Number(bomba.potencia_hp) * 0.746;
     const eficiencia_decimal = Number(bomba.eficiencia_nominal) / 100;
     const consumo_kwh_dia = (potencia_kw * Number(horas_diarias)) / eficiencia_decimal;
     const consumo_mensual = consumo_kwh_dia * 30;
 
-    // 2. Cálculo Tarifario Escalonado
+    // 5. Cálculo Tarifario Escalonado
     const [tarifas]: any = await pool.query('SELECT * FROM tarifas ORDER BY consumo_min_kwh ASC');
     let costo_mensual = 0;
     let restante = consumo_mensual;
@@ -114,12 +126,12 @@ app.post('/api/simulate', async (req, res) => {
       restante -= kwh_en_tramo;
     }
 
-    // 3. Cálculo Real de Cisterna (Volumen vs Precio por m³)
+    // 6. Cálculo Real de Cisterna
     const volumen_mensual_m3 = (Number(caudal_extraccion_lpm) * 60 * Number(horas_diarias) * 30) / 1000;
-    const precio_m3_cisterna = 15.00; // Precio referencial de cisterna en Cochabamba (Bs/m³)
+    const precio_m3_cisterna = 15.00;
     const costo_cisterna_real = volumen_mensual_m3 * precio_m3_cisterna;
 
-    // 4. Alerta Unificada con el Documento
+    // 7. Alerta Unificada
     let estado_alerta = 'Óptimo';
     if (consumo_kwh_dia > 30) estado_alerta = 'Advertencia';
     if (consumo_kwh_dia > 40) estado_alerta = 'Informativo';
@@ -129,7 +141,7 @@ app.post('/api/simulate', async (req, res) => {
       [pozo_id, bomba_id, horas_diarias, caudal_extraccion_lpm, consumo_kwh_dia, costo_mensual, bomba.eficiencia_nominal, estado_alerta]
     );
 
-    guardarEnTxt(`SIMULACIÓN: Pozo ID ${pozo_id}, Bomba ID ${bomba_id}, Consumo ${consumo_kwh_dia.toFixed(2)} kWh, Costo Bs. ${costo_mensual.toFixed(2)}, Alerta: ${estado_alerta}`);
+    guardarEnTxt(`SIMULACIÓN: Pozo ${pozo.nombre}, Bomba ${bomba.marca}, ADT ${adt_calculada}m, Consumo ${consumo_kwh_dia.toFixed(2)} kWh, Alerta: ${estado_alerta}`);
 
     res.json({
       id: result.insertId,
@@ -137,7 +149,7 @@ app.post('/api/simulate', async (req, res) => {
       costo_mensual_usd: costo_mensual.toFixed(2),
       estado_alerta,
       eficiencia_hidraulica: bomba.eficiencia_nominal,
-      adt: Number(pozo_id) === 1 ? 65 : 50,
+      adt: adt_calculada.toFixed(2), // ADT REAL CALCULADA
       caudal_real: caudal_extraccion_lpm,
       volumen_mensual: volumen_mensual_m3.toFixed(2),
       costo_cisterna: costo_cisterna_real.toFixed(2),
