@@ -18,3 +18,9 @@
 [7/12/2026, 7:05:09 p. m.] NUEVA BOMBA: bingo 122 (3 HP)
 [7/12/2026, 7:05:18 p. m.] SIMULACIÓN: Pozo ID 3, Bomba ID 4, Consumo 35.81 kWh, Costo Bs. 1316.51, Alerta: Advertencia
 [8/12/2026, 1:33:05 a. m.] SIMULACIÓN: Pozo Pozo Norte-01, Bomba Grundfos, ADT 25m, Consumo 34.21 kWh, Alerta: Advertencia
+[8/12/2026, 11:50:50 a. m.] SIMULACIÓN: Pozo Pozo Norte-01, Bomba Grundfos, ADT 25m, Consumo 34.21 kWh, Alerta: Advertencia
+[8/12/2026, 11:53:18 a. m.] SIMULACIÓN: Pozo Pozo Norte-01, Bomba Grundfos, ADT 25m, Consumo 34.21 kWh, Alerta: Advertencia
+[8/12/2026, 11:53:36 a. m.] SIMULACIÓN: Pozo Pozo Norte-01, Bomba Grundfos, ADT 25m, Consumo 34.21 kWh, Alerta: Advertencia
+[8/12/2026, 12:11:00 p. m.] SIMULACIÓN: Pozo Pozo Norte-01, Bomba Franklin, ADT 25m, Consumo 76.73 kWh, Alerta: Informativo
+[8/12/2026, 12:11:19 p. m.] SIMULACIÓN: Pozo Pozo Norte-01, Bomba Franklin, ADT 25m, Consumo 76.73 kWh, Alerta: Informativo
+[8/12/2026, 12:11:43 p. m.] SIMULACIÓN: Pozo Pozo Norte-01, Bomba Franklin, ADT 25m, Consumo 76.73 kWh, Alerta: Informativo
